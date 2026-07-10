@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四柱推命 鑑定書メーカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html,body { background: #f0ede6; font-family: 'Noto Sans JP', sans-serif; color:#333; }
+
+  .app-header { background:#1c1826; color:#eee5d3; padding: 18px 16px; text-align:center; }
+  .app-header h1 { font-size: 17px; letter-spacing: .06em; font-weight:600; }
+  .app-header p { font-size: 11.5px; color:#a99fc0; margin-top:4px; }
+
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 90px; }
+
+  .card { background:#fff; border-radius: 10px; padding: 18px 16px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .card h2 { font-size: 14.5px; margin-bottom: 14px; color:#2a2438; display:flex; align-items:center; gap:8px; }
+  .step-num { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#2a2438; color:#fff; font-size:11px; flex-shrink:0; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display:block; font-size: 12.5px; color:#666; margin-bottom: 5px; }
+  .field input[type=text], .field input[type=date], .field input[type=time], .field select, .field textarea {
+    width:100%; padding: 10px 12px; border:1px solid #ddd; border-radius:6px; font-size:15px; font-family: inherit; background:#fafafa;
+  }
+  .field textarea { min-height: 130px; line-height:1.8; resize: vertical; }
+  .field-row { display:flex; gap:10px; }
+  .field-row .field { flex:1; }
+  .check-row { display:flex; align-items:center; gap:6px; font-size:12.5px; color:#666; margin-top:4px; }
+
+  .btn { display:block; width:100%; padding: 13px; border-radius: 8px; border:none; font-size: 14.5px; font-weight:600; cursor:pointer; letter-spacing:.03em; }
+  .btn-primary { background:#2a2438; color:#f4ecd8; }
+  .btn-primary:active { background:#3a3350; }
+  .btn-secondary { background:#efece3; color:#2a2438; margin-top:8px; }
+  .btn-gold { background: linear-gradient(120deg,#C9A961,#8f7638); color:#fff; }
+  .hint { font-size: 11.5px; color:#999; line-height:1.7; margin-top:8px; }
+
+  .hidden { display:none !important; }
+
+  /* 手動修正パネル */
+  .manual-grid { display:grid; grid-template-columns: repeat(4,1fr); gap:8px; margin-bottom:10px; }
+  .manual-col { text-align:center; }
+  .manual-col .ml { font-size:10px; color:#999; margin-bottom:4px; }
+  .manual-col select { width:100%; padding:6px 2px; font-size:13px; border:1px solid #ddd; border-radius:5px; text-align:center; }
+
+  /* ===== タブ ===== */
+  .tabbar { display:flex; overflow-x:auto; gap:6px; margin-bottom:14px; }
+  .tabbar button { flex:0 0 auto; padding:9px 12px; border-radius:20px; border:1px solid #ddd; background:#fff; font-size:11.5px; color:#666; white-space:nowrap; cursor:pointer; font-family:'Cinzel',serif; }
+  .tabbar button.active { background:#2a2438; color:#f4ecd8; border-color:#2a2438; }
+
+  /* ===== 証書共通 ===== */
+  #certStage { display:flex; justify-content:center; margin-bottom: 16px; }
+  .cert-outer { width:100%; max-width: 420px; }
+  .cert { padding: 8px; position:relative; }
+  .cert-inner { padding: 34px 22px 28px; position:relative; overflow:hidden; }
+  .eyebrow { text-align:center; font-family:'Cinzel',serif; font-size:10px; letter-spacing:.42em; margin-bottom:10px; position:relative; z-index:3; color:var(--accent); }
+  .title { text-align:center; font-family:'Noto Serif JP',serif; font-weight:600; font-size:24px; letter-spacing:.12em; margin-bottom:6px; position:relative; z-index:3; color:var(--ink); }
+  .sub { text-align:center; font-family:'Cormorant Garamond',serif; font-style:italic; font-size:12.5px; margin-bottom:18px; position:relative; z-index:3; color:var(--sub); }
+  .name-row { text-align:center; font-size:16.5px; letter-spacing:.06em; margin-bottom:3px; position:relative; z-index:3; color:var(--ink); }
+  .birth-row { text-align:center; font-size:11px; margin-bottom:18px; position:relative; z-index:3; color:var(--sub); }
+  .pillars { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:18px; position:relative; z-index:3; }
+  .pillar { text-align:center; border:1px solid var(--accent-soft); padding:10px 2px 11px; background:var(--pillar-bg); }
+  .pillar-label { font-family:'Cinzel',serif; font-size:7.5px; letter-spacing:.1em; margin-bottom:6px; color:var(--sub); }
+  .pillar-kanji { font-family:'Noto Serif JP',serif; font-size:18px; font-weight:500; color:var(--ink); }
+  .pillar-gogyo { font-size:7.5px; margin-top:5px; color:var(--accent); }
+  .gogyo-wrap { margin-bottom:18px; position:relative; z-index:3; }
+  .gogyo-title { font-family:'Cinzel',serif; font-size:8.5px; letter-spacing:.2em; margin-bottom:9px; color:var(--sub); }
+  .gogyo-row { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+  .gogyo-name { width:20px; font-family:'Cinzel',serif; font-size:8.5px; color:var(--accent); }
+  .gogyo-track { flex:1; height:2px; background:var(--track-bg); }
+  .gogyo-fill { height:100%; background:var(--accent); }
+  .gogyo-num { width:12px; font-size:8.5px; text-align:right; color:var(--sub); }
+  .body-text { font-size:12px; line-height:2.05; margin-bottom:16px; position:relative; z-index:3; color:var(--body); white-space:pre-wrap; }
+  .footer { text-align:center; font-family:'Cinzel',serif; font-size:7.5px; letter-spacing:.3em; position:relative; z-index:3; color:var(--sub); }
+  .wm,.orbit,.const-el,.corner-el,.diamond-el,.stars-el { display:none; }
+
+  /* ===== 案1 マンダラ・ゴールド ===== */
+  .cert-1 { --bg: radial-gradient(ellipse 130% 100% at 50% 15%, #5a3f8f 0%, #37275f 40%, #1a1436 100%); --accent:#E8C766; --accent-soft:rgba(232,199,102,.4); --ink:#FBF7FF; --sub:#c3aee8; --body:#e6dbf7; --pillar-bg:rgba(255,255,255,.05); --track-bg:rgba(255,255,255,.12); }
+  .cert-1 .wm-1 { display:block; top:50%; left:50%; width:340px; height:340px; transform:translate(-50%,-50%); opacity:.28; }
+  .cert-1 .glow-1 { display:block; }
+
+  /* ===== 案2 太陽と月の紋章 ===== */
+  .cert-2 { --bg: radial-gradient(ellipse at 50% 40%, #3a1f52 0%, #21102f 70%); --accent:#EFC96B; --accent-soft:rgba(239,201,107,.4); --ink:#FBF3E4; --sub:#c2a6d6; --body:#e6d8ef; --pillar-bg:rgba(0,0,0,.15); --track-bg:rgba(255,255,255,.1); }
+  .cert-2 .diamond-el { display:block; }
+  .cert-2 .corner-el { display:block; }
+
+  /* ===== 案3 星図案内ライト ===== */
+  .cert-3 { --bg:#F3EEE2; --accent:#A67C3D; --accent-soft:rgba(166,124,61,.4); --ink:#2E2733; --sub:#847860; --body:#3d362f; --pillar-bg:rgba(255,255,255,.5); --track-bg:rgba(0,0,0,.09); }
+  .cert-3 .const-el { display:block; }
+
+  /* ===== 案4 エーテル・ロータス ===== */
+  .cert-4 { --bg: linear-gradient(160deg,#F9E4E9 0%, #EEE0F5 40%, #DCEAF6 100%); --accent:#C97F9C; --accent-soft:rgba(201,127,156,.4); --ink:#3F2E52; --sub:#8a749c; --body:#4f3d63; --pillar-bg:rgba(255,255,255,.4); --track-bg:rgba(0,0,0,.08); }
+  .cert-4 .wm-4 { display:block; top:48%; left:50%; width:380px; transform:translate(-50%,-50%); opacity:.55; }
+
+  /* ===== 案5 星幽ネイビー ===== */
+  .cert-5 { --bg:#0A0D18; --accent:#D8BC72; --accent-soft:rgba(216,188,114,.35); --ink:#F1EDE0; --sub:#8b91b3; --body:#cfd1e2; --pillar-bg:rgba(255,255,255,.04); --track-bg:rgba(255,255,255,.08); }
+  .cert-5 .orbit { display:block; }
+  .cert-5 .stars-el { display:block; }
+
+  .cert-1, .cert-2, .cert-5 { border:1px solid var(--accent); }
+  .cert-1 .cert-inner, .cert-2 .cert-inner, .cert-5 .cert-inner { border:1px solid var(--accent-soft); }
+  .cert-3, .cert-4 { border:none; }
+  .cert { background: var(--bg); }
+
+  .watermark, .orbit, .const-el, .corner-el, .diamond-el { position:absolute; z-index:0; pointer-events:none; }
+  .stars-el { position:absolute; inset:0; z-index:0; opacity:.7; pointer-events:none;
+    background-image:
+      radial-gradient(1px 1px at 15% 20%, #D8BC72, transparent),
+      radial-gradient(1px 1px at 80% 15%, #D8BC72, transparent),
+      radial-gradient(1.5px 1.5px at 60% 8%, #fff, transparent),
+      radial-gradient(1px 1px at 30% 80%, #D8BC72, transparent),
+      radial-gradient(1px 1px at 90% 75%, #fff, transparent),
+      radial-gradient(1px 1px at 8% 55%, #D8BC72, transparent); }
+  .glow-1 { position:absolute; inset:0; z-index:0; display:none; pointer-events:none;
+    background-image:
+      radial-gradient(160px 160px at 12% 10%, rgba(255,220,255,.28), transparent 70%),
+      radial-gradient(120px 120px at 92% 6%, rgba(255,220,255,.22), transparent 70%),
+      radial-gradient(200px 200px at 90% 92%, rgba(232,199,102,.22), transparent 70%),
+      radial-gradient(160px 160px at 6% 90%, rgba(160,120,220,.22), transparent 70%); }
+  .diamond-el.d1 { inset:22px; border:1.5px solid rgba(239,201,107,.32); transform:rotate(45deg); }
+  .diamond-el.d2 { inset:44px; border:1px solid rgba(239,201,107,.18); transform:rotate(45deg); }
+  .corner-el { width:56px; height:56px; opacity:.95; }
+  .corner-el.tl{top:6px;left:6px;} .corner-el.tr{top:6px;right:6px;transform:scaleX(-1);}
+  .corner-el.bl{bottom:6px;left:6px;transform:scaleY(-1);} .corner-el.br{bottom:6px;right:6px;transform:scale(-1,-1);}
+  .const-el.a{top:6px;left:-6px;width:140px;} .const-el.b{bottom:0;right:-10px;width:150px;}
+  .orbit.tl{top:-60px;left:-60px;width:200px;} .orbit.br{bottom:-70px;right:-70px;width:220px;}
+
+  /* ===== 命式相関図（三合局） ===== */
+  .meiban-note { font-size:11px; line-height:1.9; color:var(--sub); text-align:center; margin-bottom:12px; position:relative; z-index:3; }
+  .legend { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:12px; position:relative; z-index:3; }
+  .legend-item { display:flex; align-items:center; gap:4px; font-size:9.5px; color:var(--body); }
+  .legend-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .shinsatsu-list { font-size:11.5px; line-height:2; margin-top:12px; position:relative; z-index:3; color:var(--body); }
+  .shinsatsu-list b { color:var(--accent); }
+
+  .pdf-actions { display:flex; gap:10px; }
+  .pdf-actions .btn { flex:1; }
+  .loading-note { text-align:center; font-size:12px; color:#999; margin-top:10px; display:none; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>四柱推命 鑑定書メーカー</h1>
+  <p>生年月日から四柱・五行・三合局を自動計算し、神秘的な鑑定書として出力します</p>
+</div>
+
+<div class="wrap">
+
+  <!-- STEP1 入力 -->
+  <div class="card">
+    <h2><span class="step-num">1</span>依頼者情報の入力</h2>
+    <div class="field">
+      <label>依頼者名</label>
+      <input type="text" id="inName" placeholder="例：桜井 美咲">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>生年月日</label>
+        <input type="date" id="inDate" value="1990-05-15">
+      </div>
+      <div class="field">
+        <label>生まれた時刻</label>
+        <input type="time" id="inTime" value="14:30">
+      </div>
+    </div>
+    <div class="check-row">
+      <input type="checkbox" id="inTimeUnknown">
+      <label for="inTimeUnknown">出生時刻が不明（時柱は算出しません）</label>
+    </div>
+    <div class="field" style="margin-top:12px;">
+      <label>出身地・その他（任意）</label>
+      <input type="text" id="inPlace" placeholder="例：東京都">
+    </div>
+    <button class="btn btn-primary" onclick="calcAll()">四柱を自動計算する</button>
+    <div class="hint">※ 年柱は立春（2/4）、月柱は各節入り日を目安に自動判定していますが、実際の節入り時刻は年により前後1日程度ずれる場合があります。際どい日時の場合はステップ2で手動修正してください。深夜23時台の出生は翌日の日柱として扱います。</div>
+  </div>
+
+  <!-- STEP2 手動修正 -->
+  <div class="card hidden" id="step2Card">
+    <h2><span class="step-num">2</span>四柱の確認・手動修正</h2>
+    <div class="manual-grid">
+      <div class="manual-col"><div class="ml">年柱</div><select id="mYearS"></select><select id="mYearB" style="margin-top:4px;"></select></div>
+      <div class="manual-col"><div class="ml">月柱</div><select id="mMonthS"></select><select id="mMonthB" style="margin-top:4px;"></select></div>
+      <div class="manual-col"><div class="ml">日柱</div><select id="mDayS"></select><select id="mDayB" style="margin-top:4px;"></select></div>
+      <div class="manual-col"><div class="ml">時柱</div><select id="mHourS"></select><select id="mHourB" style="margin-top:4px;"></select></div>
+    </div>
+    <button class="btn btn-secondary" onclick="applyManual()">この内容で反映（五行・三合局を再計算）</button>
+  </div>
+
+  <!-- STEP3 鑑定文 -->
+  <div class="card hidden" id="step3Card">
+    <h2><span class="step-num">3</span>鑑定文の編集</h2>
+    <div class="field">
+      <label>総評（自動ドラフトを編集してお使いください）</label>
+      <textarea id="inBody"></textarea>
+    </div>
+  </div>
+
+  <!-- STEP4 デザイン選択・プレビュー -->
+  <div class="card hidden" id="step4Card">
+    <h2><span class="step-num">4</span>デザインを選んでプレビュー</h2>
+    <div class="tabbar">
+      <button class="tab-d1 active" onclick="setDesign(1)">①マンダラ</button>
+      <button class="tab-d2" onclick="setDesign(2)">②太陽と月</button>
+      <button class="tab-d3" onclick="setDesign(3)">③星図ライト</button>
+      <button class="tab-d4" onclick="setDesign(4)">④ロータス</button>
+      <button class="tab-d5" onclick="setDesign(5)">⑤星幽ネイビー</button>
+    </div>
+
+    <div id="certStage">
+      <div class="cert-outer">
+        <div class="cert cert-1" id="certEl">
+          <div class="cert-inner" id="certInner">
+            <!-- 装飾（デザインごとに表示切替） -->
+            <div class="glow-1"></div>
+            <svg class="watermark wm-1" viewBox="0 0 100 100" fill="none" stroke="#E8C766" stroke-width="0.5">
+              <circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="12"/>
+              <g><line x1="50" y1="1" x2="50" y2="99"/><line x1="1" y1="50" x2="99" y2="50"/><line x1="15" y1="15" x2="85" y2="85"/><line x1="85" y1="15" x2="15" y2="85"/></g>
+              <path d="M50 26 Q62 38 50 50 Q38 38 50 26Z"/><path d="M50 74 Q62 62 50 50 Q38 62 50 74Z"/>
+              <path d="M26 50 Q38 38 50 50 Q38 62 26 50Z"/><path d="M74 50 Q62 38 50 50 Q62 62 74 50Z"/>
+            </svg>
+            <div class="diamond-el d1"></div><div class="diamond-el d2"></div>
+            <svg class="corner-el tl" viewBox="0 0 40 40" fill="none" stroke="#EFC96B" stroke-width="0.8"><circle cx="14" cy="14" r="9"/><g><line x1="14" y1="1" x2="14" y2="5"/><line x1="14" y1="23" x2="14" y2="27"/><line x1="1" y1="14" x2="5" y2="14"/><line x1="23" y1="14" x2="27" y2="14"/></g></svg>
+            <svg class="corner-el tr" viewBox="0 0 40 40" fill="none" stroke="#EFC96B" stroke-width="0.8"><path d="M20 6 A10 10 0 1 0 20 26 A8 8 0 1 1 20 6Z"/></svg>
+            <svg class="corner-el bl" viewBox="0 0 40 40" fill="none" stroke="#EFC96B" stroke-width="0.8"><path d="M20 6 A10 10 0 1 0 20 26 A8 8 0 1 1 20 6Z"/></svg>
+            <svg class="corner-el br" viewBox="0 0 40 40" fill="none" stroke="#EFC96B" stroke-width="0.8"><circle cx="14" cy="14" r="9"/><g><line x1="14" y1="1" x2="14" y2="5"/><line x1="1" y1="14" x2="5" y2="14"/></g></svg>
+            <svg class="const-el a" viewBox="0 0 150 100" fill="none" stroke="#A67C3D" stroke-width="0.7">
+              <circle cx="14" cy="14" r="1.6" fill="#A67C3D"/><circle cx="40" cy="26" r="1.3" fill="#A67C3D"/><circle cx="28" cy="48" r="1.3" fill="#A67C3D"/>
+              <path d="M14 14 L40 26 L28 48" stroke-width="0.5"/><circle cx="90" cy="20" r="10" opacity="0.5"/>
+            </svg>
+            <svg class="const-el b" viewBox="0 0 170 100" fill="none" stroke="#A67C3D" stroke-width="0.7">
+              <circle cx="120" cy="70" r="1.6" fill="#A67C3D"/><circle cx="90" cy="58" r="1.3" fill="#A67C3D"/>
+              <path d="M120 70 L90 58" stroke-width="0.5"/><path d="M30 60 A12 12 0 1 0 30 84 A9.6 9.6 0 1 1 30 60Z"/>
+            </svg>
+            <svg class="watermark wm-4" viewBox="0 0 88 72" fill="none">
+              <g stroke="#8FA3C7" stroke-width="0.5" opacity="0.9"><path d="M44 66 C30 50 26 34 44 12 C62 34 58 50 44 66Z"/><path d="M44 66 C22 54 14 38 24 16 C40 26 46 44 44 66Z"/><path d="M44 66 C66 54 74 38 64 16 C48 26 42 44 44 66Z"/></g>
+              <g stroke="#C793AE" stroke-width="0.45" opacity="0.8"><path d="M44 66 C34 42 36 24 44 8 C52 24 54 42 44 66Z"/></g>
+              <g stroke="#B8964F" stroke-width="0.35" opacity="0.6"><circle cx="44" cy="40" r="26"/><circle cx="44" cy="40" r="34"/></g>
+            </svg>
+            <div class="stars-el"></div>
+            <svg class="orbit tl" viewBox="0 0 220 220" fill="none" stroke="#D8BC72" stroke-width="0.6"><circle cx="110" cy="110" r="95" stroke-dasharray="1 5"/><circle cx="110" cy="110" r="70" stroke-dasharray="1 5"/><circle cx="110" cy="110" r="45"/></svg>
+            <svg class="orbit br" viewBox="0 0 220 220" fill="none" stroke="#D8BC72" stroke-width="0.6"><circle cx="110" cy="110" r="95" stroke-dasharray="1 5"/><circle cx="110" cy="110" r="70" stroke-dasharray="1 5"/></svg>
+
+            <!-- 実データ -->
+            <div class="eyebrow" id="pvEyebrow">SHICHU SUIMEI</div>
+            <div class="title">四柱推命鑑定書</div>
+            <div class="sub" id="pvSub">— A Mandala of Your Fate —</div>
+            <div class="name-row" id="pvName">桜井 美咲 様</div>
+            <div class="birth-row" id="pvBirth">1990年5月15日 14時30分生</div>
+            <div class="pillars" id="pvPillars"></div>
+            <div class="gogyo-wrap"><div class="gogyo-title">五行バランス</div><div id="pvGogyo"></div></div>
+            <div class="body-text" id="pvBody"></div>
+            <div class="footer" id="pvFooter">ISSUED REIWA 7</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 命式相関図 -->
+    <div id="meibanStage">
+      <div class="cert-outer">
+        <div class="cert cert-1" id="meibanCertEl">
+          <div class="cert-inner">
+            <div class="eyebrow">DESTINY CHART</div>
+            <div class="title" style="font-size:20px;">命式相関図</div>
+            <div class="sub">— 三合局と神殺の自動判定 —</div>
+            <div class="meiban-note" id="meibanNote"></div>
+            <svg viewBox="0 0 300 300" width="100%" style="max-width:280px;display:block;margin:0 auto 14px;" id="meibanSvg"></svg>
+            <div class="legend">
+              <div class="legend-item"><span class="legend-dot" style="background:#D96B5B"></span>寅午戌・火局</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#5B8FD9"></span>申子辰・水局</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#6FA85B"></span>亥卯未・木局</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#C9A24A"></span>巳酉丑・金局</div>
+            </div>
+            <div class="shinsatsu-list" id="shinsatsuList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pdf-actions" style="margin-top:16px;">
+      <button class="btn btn-gold" onclick="exportPDF()">鑑定書をPDFでダウンロード</button>
+    </div>
+    <div class="loading-note" id="loadingNote">PDFを作成しています…</div>
+  </div>
+
+</div>
+
+<script>
+/* ==================== 干支計算エンジン ==================== */
+const STEMS = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const BRANCHES = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const STEM_ELEM = {'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+const BRANCH_ELEM = {'子':'水','丑':'土','寅':'木','卯':'木','辰':'土','巳':'火','午':'火','未':'土','申':'金','酉':'金','戌':'土','亥':'水'};
+const ELEM_ORDER = ['木','火','土','金','水'];
+
+function jdn(y,m,d){
+  const a = Math.floor((14-m)/12);
+  const y2 = y+4800-a;
+  const m2 = m+12*a-3;
+  return d + Math.floor((153*m2+2)/5) + 365*y2 + Math.floor(y2/4) - Math.floor(y2/100) + Math.floor(y2/400) - 32045;
+}
+
+// 節入り目安日（月, 日, その月の地支）
+const SEKKI = [
+  {m:2,d:4,b:'寅'},{m:3,d:6,b:'卯'},{m:4,d:5,b:'辰'},{m:5,d:6,b:'巳'},
+  {m:6,d:6,b:'午'},{m:7,d:7,b:'未'},{m:8,d:8,b:'申'},{m:9,d:8,b:'酉'},
+  {m:10,d:8,b:'戌'},{m:11,d:7,b:'亥'},{m:12,d:7,b:'子'},{m:1,d:6,b:'丑'}
+];
+const MONTH_BRANCH_ORDER = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
+
+function getMonthBranch(y,m,d){
+  // dateが各節入り日以降かどうかで月支を決定
+  for(let i=0;i<SEKKI.length;i++){
+    const cur = SEKKI[i];
+    const next = SEKKI[(i+1)%SEKKI.length];
+    let curY = y, nextY = y;
+    // 12月->1月のまたぎ処理
+    if(cur.m===12 && m===1) curY = y-1;
+    if(cur.m===1 && (m===12)) continue;
+    if(next.m===1 && cur.m===12) nextY = y+1;
+
+    const curDate = new Date(curY, cur.m-1, cur.d);
+    const nextDate = new Date(nextY, next.m-1, next.d);
+    const target = new Date(y,m-1,d);
+    if(target>=curDate && target<nextDate){ return cur.b; }
+  }
+  return '寅';
+}
+
+function calcPillars(y,m,d,hour,minute,timeUnknown){
+  // 日柱計算（23時台は翌日扱い）
+  let dy=y, dm=m, dd=d;
+  if(!timeUnknown && hour===23){
+    const nd = new Date(y,m-1,d+1);
+    dy=nd.getFullYear(); dm=nd.getMonth()+1; dd=nd.getDate();
+  }
+  const j = jdn(dy,dm,dd);
+  const dayIdx = ((j+49)%60+60)%60;
+  const dayStem = STEMS[dayIdx%10], dayBranch = BRANCHES[dayIdx%12];
+
+  // 年柱計算（立春=2/4を目安に前年繰越）
+  let effY = y;
+  if(m<2 || (m===2 && d<4)) effY = y-1;
+  const yearIdx = (((effY-1984)%60)+60)%60;
+  const yearStem = STEMS[yearIdx%10], yearBranch = BRANCHES[yearIdx%12];
+
+  // 月柱計算
+  const monthBranch = getMonthBranch(y,m,d);
+  const startStemForYin = [2,4,6,8,0][yearIdx%10 % 5];
+  const orderPos = MONTH_BRANCH_ORDER.indexOf(monthBranch);
+  const monthStemIdx = (startStemForYin + orderPos) % 10;
+  const monthStem = STEMS[monthStemIdx];
+
+  let hourStem=null, hourBranch=null;
+  if(!timeUnknown){
+    const hourBranchIdx = Math.floor((hour+1)/2) % 12;
+    const dayStemIdx = STEMS.indexOf(dayStem);
+    const startStemForZi = [0,2,4,6,8][dayStemIdx % 5];
+    const hourStemIdx = (startStemForZi + hourBranchIdx) % 10;
+    hourStem = STEMS[hourStemIdx];
+    hourBranch = BRANCHES[hourBranchIdx];
+  }
+
+  return {
+    year:{stem:yearStem, branch:yearBranch},
+    month:{stem:monthStem, branch:monthBranch},
+    day:{stem:dayStem, branch:dayBranch},
+    hour: timeUnknown ? null : {stem:hourStem, branch:hourBranch}
+  };
+}
+
+/* ==================== 五行バランス ==================== */
+function calcGogyo(pillars){
+  const counts = {'木':0,'火':0,'土':0,'金':0,'水':0};
+  const list = [pillars.year, pillars.month, pillars.day, pillars.hour].filter(Boolean);
+  let total = 0;
+  list.forEach(p=>{
+    counts[STEM_ELEM[p.stem]]++; total++;
+    counts[BRANCH_ELEM[p.branch]]++; total++;
+  });
+  return {counts, total};
+}
+
+/* ==================== 三合局・神殺 ==================== */
+const GROUP_MEMBERS = { fire:['寅','午','戌'], water:['申','子','辰'], wood:['亥','卯','未'], metal:['巳','酉','丑'] };
+const GROUP_COLOR = { fire:'#D96B5B', water:'#5B8FD9', wood:'#6FA85B', metal:'#C9A24A' };
+const GROUP_LABEL = { fire:'火局', water:'水局', wood:'木局', metal:'金局' };
+function groupOf(branch){
+  for(const g in GROUP_MEMBERS){ if(GROUP_MEMBERS[g].includes(branch)) return g; }
+  return null;
+}
+const YIMA = {fire:'申', water:'寅', wood:'巳', metal:'亥'};
+const JIANGXING = {fire:'午', water:'子', wood:'卯', metal:'酉'};
+const HUAGAI = {fire:'戌', water:'辰', wood:'未', metal:'丑'};
+
+const BRANCH_POS = {
+  '子':[150,266],'丑':[95,250],'寅':[55,205],'卯':[34,150],'辰':[55,95],'巳':[95,50],
+  '午':[150,34],'未':[205,50],'申':[245,95],'酉':[266,150],'戌':[245,205],'亥':[205,250]
+};
+
+/* ==================== 日主性格ドラフト ==================== */
+const DAY_TRAITS = {
+  '甲':'大樹のように真っ直ぐ伸びる向上心と、周囲を導く力',
+  '乙':'しなやかな草花のような柔軟性と、粘り強い適応力',
+  '丙':'太陽のように周囲を照らす明るさと、あふれる情熱',
+  '丁':'灯火のように繊細で温かな洞察力と、人の心を照らす優しさ',
+  '戊':'山のようにどっしりと構えた包容力と、揺るがない安定感',
+  '己':'田畑のように育む力と、周囲を支える細やかな気配り',
+  '庚':'刀剣のように鋭い決断力と、筋を通す潔さ',
+  '辛':'宝石のように洗練された美意識と、繊細な感性',
+  '壬':'大河のように広く流れる知恵と、自由を求める心',
+  '癸':'雨露のように静かに浸透する直感力と、深い洞察'
+};
+
+/* ==================== グローバル状態 ==================== */
+let currentPillars=null, currentDesign=1;
+
+function fillSelectOptions(){
+  ['mYearS','mMonthS','mDayS','mHourS'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.innerHTML = STEMS.map(s=>`<option value="${s}">${s}</option>`).join('');
+  });
+  ['mYearB','mMonthB','mDayB','mHourB'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.innerHTML = BRANCHES.map(b=>`<option value="${b}">${b}</option>`).join('');
+  });
+}
+fillSelectOptions();
+
+function calcAll(){
+  const name = document.getElementById('inName').value.trim() || 'ご依頼者';
+  const dateStr = document.getElementById('inDate').value;
+  const timeStr = document.getElementById('inTime').value;
+  const timeUnknown = document.getElementById('inTimeUnknown').checked;
+  const place = document.getElementById('inPlace').value.trim();
+  if(!dateStr){ alert('生年月日を入力してください'); return; }
+  const [y,m,d] = dateStr.split('-').map(Number);
+  let hour=0, minute=0;
+  if(!timeUnknown && timeStr){ [hour,minute] = timeStr.split(':').map(Number); }
+
+  currentPillars = calcPillars(y,m,d,hour,minute,timeUnknown);
+  currentMeta = {name, y,m,d,hour,minute,timeUnknown,place};
+
+  // 手動修正セレクトに反映
+  document.getElementById('mYearS').value = currentPillars.year.stem;
+  document.getElementById('mYearB').value = currentPillars.year.branch;
+  document.getElementById('mMonthS').value = currentPillars.month.stem;
+  document.getElementById('mMonthB').value = currentPillars.month.branch;
+  document.getElementById('mDayS').value = currentPillars.day.stem;
+  document.getElementById('mDayB').value = currentPillars.day.branch;
+  if(currentPillars.hour){
+    document.getElementById('mHourS').value = currentPillars.hour.stem;
+    document.getElementById('mHourB').value = currentPillars.hour.branch;
+  }
+
+  document.getElementById('step2Card').classList.remove('hidden');
+  document.getElementById('step3Card').classList.remove('hidden');
+  document.getElementById('step4Card').classList.remove('hidden');
+
+  generateDraftBody();
+  renderAll();
+}
+
+function applyManual(){
+  currentPillars = {
+    year:{stem:document.getElementById('mYearS').value, branch:document.getElementById('mYearB').value},
+    month:{stem:document.getElementById('mMonthS').value, branch:document.getElementById('mMonthB').value},
+    day:{stem:document.getElementById('mDayS').value, branch:document.getElementById('mDayB').value},
+    hour: currentMeta.timeUnknown ? null : {stem:document.getElementById('mHourS').value, branch:document.getElementById('mHourB').value}
+  };
+  renderAll();
+}
+
+function generateDraftBody(){
+  const p = currentPillars;
+  const g = calcGogyo(p);
+  const dayElem = STEM_ELEM[p.day.stem];
+  const sorted = ELEM_ORDER.slice().sort((a,b)=>g.counts[b]-g.counts[a]);
+  const dominant = sorted[0];
+  const missing = ELEM_ORDER.filter(e=>g.counts[e]===0);
+  let text = `日主・${p.day.stem}${dayElem}は、${DAY_TRAITS[p.day.stem]}を持つ命式です。`;
+  text += `命式全体では${dominant}の気が最も強く現れており、その性質が人生の随所に表れるでしょう。`;
+  if(missing.length>0){
+    text += `一方で${missing.join('・')}の気が見られないため、意識的に取り入れることでさらに運気が調ってゆきます。`;
+  }
+  text += `本年も着実な歩みが、静かに実を結んでゆく巡りにあります。`;
+  document.getElementById('inBody').value = text;
+}
+
+function setDesign(n){
+  currentDesign = n;
+  document.querySelectorAll('.tabbar button').forEach((b,i)=>b.classList.toggle('active', i===n-1));
+  const certEl = document.getElementById('certEl');
+  const meibanEl = document.getElementById('meibanCertEl');
+  certEl.className = 'cert cert-'+n;
+  meibanEl.className = 'cert cert-'+n;
+
+  const eyebrows = {1:'SHICHU SUIMEI',2:'DESTINY READING',3:'STAR CHART READING',4:'DESTINY IN BLOOM',5:'CELESTIAL READING'};
+  const subs = {1:'— A Mandala of Your Fate —',2:'The Sun, The Moon, and Your Fate',3:'Guided by the Sun and the Moon',4:'— The Lotus of Your Fate —',5:'— Written in the Orbit of Stars —'};
+  const footers = {1:'CAST UNDER THE STARS',2:'ISSUED WITH DESTINY',3:'ISSUED IN LIGHT',4:'BLOOMED IN GRACE',5:'ISSUED FROM THE STARS'};
+  document.getElementById('pvEyebrow').textContent = eyebrows[n];
+  document.getElementById('pvSub').textContent = subs[n];
+  document.getElementById('pvFooter').textContent = footers[n];
+
+  renderCertContent();
+}
+
+function renderAll(){
+  renderCertContent();
+  renderMeiban();
+}
+
+function renderCertContent(){
+  if(!currentPillars) return;
+  const p = currentPillars;
+  const meta = currentMeta;
+  document.getElementById('pvName').textContent = meta.name + ' 様';
+  let birthTxt = `${meta.y}年${meta.m}月${meta.d}日`;
+  if(!meta.timeUnknown) birthTxt += ` ${String(meta.hour).padStart(2,'0')}時${String(meta.minute).padStart(2,'0')}分生`;
+  if(meta.place) birthTxt += ` ／ ${meta.place}`;
+  document.getElementById('pvBirth').textContent = birthTxt;
+
+  const labels = ['YEAR','MONTH','DAY','HOUR'];
+  const keys = ['year','month','day','hour'];
+  let pillarsHtml = '';
+  keys.forEach((k,i)=>{
+    const pl = p[k];
+    if(pl){
+      pillarsHtml += `<div class="pillar"><div class="pillar-label">${labels[i]}</div><div class="pillar-kanji">${pl.stem}${pl.branch}</div><div class="pillar-gogyo">${STEM_ELEM[pl.stem]}・${BRANCH_ELEM[pl.branch]}</div></div>`;
+    } else {
+      pillarsHtml += `<div class="pillar"><div class="pillar-label">${labels[i]}</div><div class="pillar-kanji">―</div><div class="pillar-gogyo">不明</div></div>`;
+    }
+  });
+  document.getElementById('pvPillars').innerHTML = pillarsHtml;
+
+  const g = calcGogyo(p);
+  let gogyoHtml = '';
+  ELEM_ORDER.forEach(e=>{
+    const pct = g.total>0 ? Math.round(g.counts[e]/g.total*100) : 0;
+    gogyoHtml += `<div class="gogyo-row"><div class="gogyo-name">${e}</div><div class="gogyo-track"><div class="gogyo-fill" style="width:${pct}%"></div></div><div class="gogyo-num">${g.counts[e]}</div></div>`;
+  });
+  document.getElementById('pvGogyo').innerHTML = gogyoHtml;
+
+  document.getElementById('pvBody').textContent = document.getElementById('inBody').value;
+
+  const now = new Date();
+  document.getElementById('pvFooter').textContent = document.getElementById('pvFooter').textContent.split(' REIWA')[0] + ` REIWA ${now.getFullYear()-2018}`;
+}
+
+function renderMeiban(){
+  if(!currentPillars) return;
+  const p = currentPillars;
+  const branchesPresent = [p.year, p.month, p.day, p.hour].filter(Boolean).map(x=>x.branch);
+  const uniqueBranches = [...new Set(branchesPresent)];
+
+  let svg = '';
+  // 十二支リング
+  svg += `<g font-family="Noto Serif JP" font-size="15" fill="var(--ink,#F5EFDD)" text-anchor="middle">`;
+  for(const b in BRANCH_POS){
+    const [x,y] = BRANCH_POS[b];
+    svg += `<text x="${x}" y="${y+5}" fill="currentColor" style="fill:var(--ink)">${b}</text>`;
+  }
+  svg += `</g>`;
+
+  // 三合局ライン
+  for(const g in GROUP_MEMBERS){
+    const present = GROUP_MEMBERS[g].filter(b=>uniqueBranches.includes(b));
+    if(present.length>=2){
+      const pts = present.map(b=>BRANCH_POS[b]);
+      let d = `M${pts[0][0]} ${pts[0][1]} `;
+      for(let i=1;i<pts.length;i++) d += `L${pts[i][0]} ${pts[i][1]} `;
+      if(pts.length===3) d += 'Z';
+      svg += `<path d="${d}" stroke="${GROUP_COLOR[g]}" stroke-width="1.6" fill="none" opacity="0.9"/>`;
+    }
+  }
+  // ハイライト円
+  uniqueBranches.forEach(b=>{
+    const g = groupOf(b);
+    const [x,y] = BRANCH_POS[b];
+    svg += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${GROUP_COLOR[g]}" stroke-width="1.8"/>`;
+  });
+  document.getElementById('meibanSvg').innerHTML = svg;
+
+  // 説明文
+  const groupsPresent = {};
+  for(const g in GROUP_MEMBERS){
+    const present = GROUP_MEMBERS[g].filter(b=>uniqueBranches.includes(b));
+    if(present.length>=2) groupsPresent[g]=present;
+  }
+  let note = '';
+  const gNames = Object.keys(groupsPresent);
+  if(gNames.length===0){
+    note = `四柱の十二支（${uniqueBranches.join('・')}）は、いずれの三合局も2支以上揃っていません。大運・流年が巡ることで完成する可能性があります。`;
+  } else {
+    note = gNames.map(g=>`${GROUP_LABEL[g]}（${groupsPresent[g].join('')}）が成立`).join('、') + `しています。`;
+  }
+  document.getElementById('meibanNote').textContent = note;
+
+  // 神殺
+  const dayGroup = groupOf(p.day.branch);
+  const yima = YIMA[dayGroup], jiang = JIANGXING[dayGroup], huagai = HUAGAI[dayGroup];
+  const has = (b)=> uniqueBranches.includes(b) ? 'あり' : 'なし';
+  document.getElementById('shinsatsuList').innerHTML =
+    `<div><b>駅馬</b>（${yima}）：${has(yima)} — 移動・変化の運</div>` +
+    `<div><b>将星</b>（${jiang}）：${has(jiang)} — 統率・地位の運</div>` +
+    `<div><b>華蓋</b>（${huagai}）：${has(huagai)} — 芸術・孤高の運</div>`;
+}
+
+document.getElementById('inBody').addEventListener('input', ()=>{ if(currentPillars) renderCertContent(); });
+
+/* ==================== PDF出力 ==================== */
+async function exportPDF(){
+  const loading = document.getElementById('loadingNote');
+  loading.style.display='block';
+  try{
+    await document.fonts.ready;
+    await new Promise(r=>setTimeout(r,150));
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({unit:'pt', format:'a4'});
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+
+    const targets = [document.getElementById('certEl'), document.getElementById('meibanCertEl')];
+    for(let i=0;i<targets.length;i++){
+      const canvas = await html2canvas(targets[i], {scale:2, useCORS:true, backgroundColor:null});
+      const imgData = canvas.toDataURL('image/png');
+      const imgW = pageW - 80;
+      const imgH = imgW * canvas.height / canvas.width;
+      if(i>0) pdf.addPage();
+      const y = (pageH - imgH)/2;
+      pdf.addImage(imgData, 'PNG', 40, Math.max(y,30), imgW, imgH);
+    }
+    const meta = currentMeta;
+    pdf.save(`四柱推命鑑定書_${meta ? meta.name : 'result'}.pdf`);
+  } catch(e){
+    alert('PDF作成でエラーが発生しました: '+e.message);
+    console.error(e);
+  } finally {
+    loading.style.display='none';
+  }
+}
+</script>
+
+</body>
+</html>
